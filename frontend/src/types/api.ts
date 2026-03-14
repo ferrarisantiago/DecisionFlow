@@ -2,11 +2,67 @@ import type { AuthUser } from './auth'
 
 export interface DashboardSummary {
   welcomeMessage: string
-  totalMeetings: number
+  rangeLabel: string
+  rangeStartUtc: string | null
+  rangeEndUtc: string | null
+  generatedAtUtc: string
   openDecisions: number
-  pendingTasks: number
-  nextMeetingTitle: string
-  nextMeetingUtc: string | null
+  overdueDecisions: number
+  blockedDecisions: number
+  completedThisMonth: number
+  meetingsThisMonth: number
+  upcomingDeadlines: DashboardDeadline[]
+  recentUpdates: DashboardRecentUpdate[]
+  blockedDecisionItems: DashboardBlockedDecision[]
+}
+
+export type DashboardRange = 'all' | 'thisMonth' | 'last30Days' | 'custom'
+
+export interface DashboardFilters {
+  range: DashboardRange
+  startDate: string
+  endDate: string
+}
+
+export interface DashboardDeadline {
+  id: string
+  title: string
+  ownerName: string
+  meetingTitle: string
+  status: string
+  priority: string
+  dueDate: string
+}
+
+export interface DashboardRecentUpdate {
+  id: string
+  type: string
+  decisionId: string
+  decisionTitle: string
+  meetingTitle: string
+  actorName: string
+  summary: string
+  timestamp: string
+}
+
+export interface DashboardBlockedDecision {
+  id: string
+  title: string
+  ownerName: string
+  meetingTitle: string
+  priority: string
+  updatedAt: string
+}
+
+export interface ReportBreakdownItem {
+  label: string
+  value: number
+}
+
+export interface CompletionTrendPoint {
+  label: string
+  periodStartUtc: string
+  completedCount: number
 }
 
 export interface MeetingSummary {

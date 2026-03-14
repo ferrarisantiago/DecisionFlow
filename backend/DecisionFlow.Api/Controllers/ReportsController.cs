@@ -1,27 +1,64 @@
 using DecisionFlow.Api.Auth;
-using DecisionFlow.Api.Data;
 using DecisionFlow.Api.DTOs.Reports;
-using DecisionFlow.Api.Entities;
+using DecisionFlow.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace DecisionFlow.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = $"{ApplicationRoles.Admin},{ApplicationRoles.Manager}")]
+[Authorize]
 [Route("api/[controller]")]
-public class ReportsController(ApplicationDbContext dbContext) : ControllerBase
+public class ReportsController(IReportingService reportingService) : ControllerBase
 {
+    [HttpGet("dashboard-summary")]
+    [ProducesResponseType(typeof(DashboardSummaryReportDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<DashboardSummaryReportDto>> GetDashboardSummary([FromQuery] ReportDateRangeQueryDto query)
+    {
+        return Ok(await reportingService.GetDashboardSummaryAsync(query, User));
+    }
+
+    [HttpGet("decisions-by-status")]
+    [ProducesResponseType(typeof(IEnumerable<ReportBreakdownItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<ReportBreakdownItemDto>>> GetDecisionsByStatus([FromQuery] ReportDateRangeQueryDto query)
+    {
+        return Ok(await reportingService.GetDecisionsByStatusAsync(query));
+    }
+
+    [HttpGet("decisions-by-owner")]
+    [ProducesResponseType(typeof(IEnumerable<ReportBreakdownItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<ReportBreakdownItemDto>>> GetDecisionsByOwner([FromQuery] ReportDateRangeQueryDto query)
+    {
+        return Ok(await reportingService.GetDecisionsByOwnerAsync(query));
+    }
+
+    [HttpGet("priority-distribution")]
+    [ProducesResponseType(typeof(IEnumerable<ReportBreakdownItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<ReportBreakdownItemDto>>> GetPriorityDistribution([FromQuery] ReportDateRangeQueryDto query)
+    {
+        return Ok(await reportingService.GetPriorityDistributionAsync(query));
+    }
+
+    [HttpGet("completion-trend")]
+    [ProducesResponseType(typeof(IEnumerable<ReportTrendPointDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<ReportTrendPointDto>>> GetCompletionTrend([FromQuery] ReportDateRangeQueryDto query)
+    {
+        return Ok(await reportingService.GetCompletionTrendAsync(query));
+    }
+
     [HttpGet("summary")]
     [ProducesResponseType(typeof(IEnumerable<ReportSummaryDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<ReportSummaryDto>>> GetSummary()
+    [Authorize(Roles = $"{ApplicationRoles.Admin},{ApplicationRoles.Manager}")]
+    public async Task<ActionResult<IEnumerable<ReportSummaryDto>>> GetSummary([FromQuery] ReportDateRangeQueryDto query)
     {
+        var summary = await reportingService.GetDashboardSummaryAsync(query, User);
         var report = new List<ReportSummaryDto>
         {
-            new() { Label = "Meetings This Week", Value = (await dbContext.Meetings.CountAsync(x => x.MeetingDate >= DateTime.UtcNow.Date && x.MeetingDate < DateTime.UtcNow.Date.AddDays(7))).ToString() },
-            new() { Label = "Open Decisions", Value = (await dbContext.Decisions.CountAsync(x => x.Status != DecisionStatus.Completed && x.Status != DecisionStatus.Cancelled)).ToString() },
-            new() { Label = "Pending Tasks", Value = (await dbContext.ActionTasks.CountAsync(x => x.Status != "Completed")).ToString() }
+            new() { Label = "Open Decisions", Value = summary.OpenDecisions.ToString() },
+            new() { Label = "Overdue Decisions", Value = summary.OverdueDecisions.ToString() },
+            new() { Label = "Blocked Decisions", Value = summary.BlockedDecisions.ToString() },
+            new() { Label = "Completed In Range", Value = summary.CompletedThisMonth.ToString() },
+            new() { Label = "Meetings In Range", Value = summary.MeetingsThisMonth.ToString() }
         };
 
         return Ok(report);

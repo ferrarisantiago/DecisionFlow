@@ -56,6 +56,7 @@ builder.Services
 
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IReportingService, ReportingService>();
 
 builder.Services.AddCors(options =>
 {
