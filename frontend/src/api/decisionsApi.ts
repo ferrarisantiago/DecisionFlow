@@ -1,7 +1,10 @@
 import { apiRequest } from './httpClient'
 import type {
+  CreateDecisionCommentRequest,
+  DecisionComment,
   DecisionDetail,
   DecisionFilters,
+  DecisionHistoryEntry,
   DecisionSummary,
   SaveDecisionRequest,
 } from '../types/api'
@@ -68,5 +71,24 @@ export const decisionsApi = {
       },
       token,
     )
+  },
+
+  comments(id: string, token: string) {
+    return apiRequest<DecisionComment[]>(`/decisions/${id}/comments`, {}, token)
+  },
+
+  addComment(id: string, payload: CreateDecisionCommentRequest, token: string) {
+    return apiRequest<DecisionComment>(
+      `/decisions/${id}/comments`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token,
+    )
+  },
+
+  history(id: string, token: string) {
+    return apiRequest<DecisionHistoryEntry[]>(`/decisions/${id}/history`, {}, token)
   },
 }

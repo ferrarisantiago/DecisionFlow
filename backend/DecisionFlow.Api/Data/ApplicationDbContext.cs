@@ -10,6 +10,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Meeting> Meetings => Set<Meeting>();
     public DbSet<MeetingParticipant> MeetingParticipants => Set<MeetingParticipant>();
     public DbSet<Decision> Decisions => Set<Decision>();
+    public DbSet<DecisionComment> DecisionComments => Set<DecisionComment>();
+    public DbSet<DecisionHistory> DecisionHistory => Set<DecisionHistory>();
     public DbSet<ActionTaskItem> ActionTasks => Set<ActionTaskItem>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -57,6 +59,38 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasOne(x => x.Owner)
                 .WithMany(x => x.DecisionsOwned)
                 .HasForeignKey(x => x.OwnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<DecisionComment>(entity =>
+        {
+            entity.Property(x => x.Comment).HasMaxLength(4000);
+
+            entity.HasOne(x => x.Decision)
+                .WithMany(x => x.Comments)
+                .HasForeignKey(x => x.DecisionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<DecisionHistory>(entity =>
+        {
+            entity.Property(x => x.FieldChanged).HasMaxLength(120);
+            entity.Property(x => x.OldValue).HasMaxLength(500);
+            entity.Property(x => x.NewValue).HasMaxLength(500);
+
+            entity.HasOne(x => x.Decision)
+                .WithMany(x => x.HistoryEntries)
+                .HasForeignKey(x => x.DecisionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.ChangedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.ChangedBy)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

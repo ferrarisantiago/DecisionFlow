@@ -15,5 +15,7 @@ public class Decision
     public ImpactLevel ImpactLevel { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    public ICollection<DecisionComment> Comments { get; set; } = new List<DecisionComment>();
+    public ICollection<DecisionHistory> HistoryEntries { get; set; } = new List<DecisionHistory>();
     public ICollection<ActionTaskItem> Tasks { get; set; } = new List<ActionTaskItem>();
 }

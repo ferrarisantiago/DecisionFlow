@@ -167,9 +167,65 @@ public static class SeedData
                 }
             };
 
+            var comments = new[]
+            {
+                new DecisionComment
+                {
+                    Id = Guid.NewGuid(),
+                    DecisionId = launchDecision.Id,
+                    UserId = seededUsers[ApplicationRoles.Manager].Id,
+                    Comment = "Please confirm the launch dependencies before the steering update.",
+                    CreatedAt = DateTime.UtcNow.AddDays(-2)
+                },
+                new DecisionComment
+                {
+                    Id = Guid.NewGuid(),
+                    DecisionId = trainingDecision.Id,
+                    UserId = seededUsers[ApplicationRoles.Contributor].Id,
+                    Comment = "Draft outline is in progress and will be reviewed with enablement this week.",
+                    CreatedAt = DateTime.UtcNow.AddDays(-1)
+                }
+            };
+
+            var historyEntries = new[]
+            {
+                new DecisionHistory
+                {
+                    Id = Guid.NewGuid(),
+                    DecisionId = launchDecision.Id,
+                    ChangedBy = seededUsers[ApplicationRoles.Manager].Id,
+                    FieldChanged = "Priority",
+                    OldValue = "High",
+                    NewValue = "Critical",
+                    ChangedAt = DateTime.UtcNow.AddDays(-3)
+                },
+                new DecisionHistory
+                {
+                    Id = Guid.NewGuid(),
+                    DecisionId = launchDecision.Id,
+                    ChangedBy = seededUsers[ApplicationRoles.Manager].Id,
+                    FieldChanged = "Status",
+                    OldValue = "Open",
+                    NewValue = "InProgress",
+                    ChangedAt = DateTime.UtcNow.AddDays(-2)
+                },
+                new DecisionHistory
+                {
+                    Id = Guid.NewGuid(),
+                    DecisionId = trainingDecision.Id,
+                    ChangedBy = seededUsers[ApplicationRoles.Admin].Id,
+                    FieldChanged = "Owner",
+                    OldValue = seededUsers[ApplicationRoles.Admin].FullName,
+                    NewValue = seededUsers[ApplicationRoles.Manager].FullName,
+                    ChangedAt = DateTime.UtcNow.AddDays(-2)
+                }
+            };
+
             await context.Meetings.AddAsync(kickoffMeeting);
             await context.MeetingParticipants.AddRangeAsync(participants);
             await context.Decisions.AddRangeAsync(launchDecision, trainingDecision);
+            await context.DecisionComments.AddRangeAsync(comments);
+            await context.DecisionHistory.AddRangeAsync(historyEntries);
             await context.ActionTasks.AddRangeAsync(actionTasks);
             await context.SaveChangesAsync();
         }

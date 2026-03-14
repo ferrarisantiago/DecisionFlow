@@ -84,6 +84,29 @@ export interface DecisionDetail {
   updatedAt: string
 }
 
+export interface DecisionComment {
+  id: string
+  userId: string
+  userName: string
+  userEmail: string
+  comment: string
+  createdAt: string
+}
+
+export interface CreateDecisionCommentRequest {
+  comment: string
+}
+
+export interface DecisionHistoryEntry {
+  id: string
+  changedBy: string
+  changedByName: string
+  fieldChanged: string
+  oldValue: string
+  newValue: string
+  changedAt: string
+}
+
 export interface SaveDecisionRequest {
   meetingId: string
   title: string

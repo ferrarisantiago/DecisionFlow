@@ -86,6 +86,120 @@ public class DecisionsController(
         return Ok(MapDecisionDetail(decision));
     }
 
+    [HttpGet("{id:guid}/comments")]
+    [ProducesResponseType(typeof(IEnumerable<DecisionCommentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IEnumerable<DecisionCommentDto>>> GetComments(Guid id)
+    {
+        var decisionExists = await dbContext.Decisions.AnyAsync(x => x.Id == id);
+        if (!decisionExists)
+        {
+            return NotFound();
+        }
+
+        var comments = await dbContext.DecisionComments
+            .AsNoTracking()
+            .Include(x => x.User)
+            .Where(x => x.DecisionId == id)
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(x => new DecisionCommentDto
+            {
+                Id = x.Id,
+                UserId = x.UserId,
+                UserName = x.User != null ? x.User.FullName : string.Empty,
+                UserEmail = x.User != null ? x.User.Email ?? string.Empty : string.Empty,
+                Comment = x.Comment,
+                CreatedAt = x.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(comments);
+    }
+
+    [Authorize(Roles = $"{ApplicationRoles.Admin},{ApplicationRoles.Manager},{ApplicationRoles.Contributor}")]
+    [HttpPost("{id:guid}/comments")]
+    [ProducesResponseType(typeof(DecisionCommentDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DecisionCommentDto>> AddComment(Guid id, [FromBody] CreateDecisionCommentRequestDto request)
+    {
+        var decision = await dbContext.Decisions.SingleOrDefaultAsync(x => x.Id == id);
+        if (decision is null)
+        {
+            return NotFound();
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Comment))
+        {
+            ModelState.AddModelError(nameof(request.Comment), "Comment is required.");
+            return ValidationProblem(ModelState);
+        }
+
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(currentUserId))
+        {
+            return Unauthorized();
+        }
+
+        var comment = new DecisionComment
+        {
+            Id = Guid.NewGuid(),
+            DecisionId = id,
+            UserId = currentUserId,
+            Comment = request.Comment.Trim(),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        dbContext.DecisionComments.Add(comment);
+        await dbContext.SaveChangesAsync();
+
+        var createdComment = await dbContext.DecisionComments
+            .AsNoTracking()
+            .Include(x => x.User)
+            .SingleAsync(x => x.Id == comment.Id);
+
+        return CreatedAtAction(nameof(GetComments), new { id }, new DecisionCommentDto
+        {
+            Id = createdComment.Id,
+            UserId = createdComment.UserId,
+            UserName = createdComment.User?.FullName ?? string.Empty,
+            UserEmail = createdComment.User?.Email ?? string.Empty,
+            Comment = createdComment.Comment,
+            CreatedAt = createdComment.CreatedAt
+        });
+    }
+
+    [HttpGet("{id:guid}/history")]
+    [ProducesResponseType(typeof(IEnumerable<DecisionHistoryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IEnumerable<DecisionHistoryDto>>> GetHistory(Guid id)
+    {
+        var decisionExists = await dbContext.Decisions.AnyAsync(x => x.Id == id);
+        if (!decisionExists)
+        {
+            return NotFound();
+        }
+
+        var history = await dbContext.DecisionHistory
+            .AsNoTracking()
+            .Include(x => x.ChangedByUser)
+            .Where(x => x.DecisionId == id)
+            .OrderByDescending(x => x.ChangedAt)
+            .Select(x => new DecisionHistoryDto
+            {
+                Id = x.Id,
+                ChangedBy = x.ChangedBy,
+                ChangedByName = x.ChangedByUser != null ? x.ChangedByUser.FullName : string.Empty,
+                FieldChanged = x.FieldChanged,
+                OldValue = x.OldValue,
+                NewValue = x.NewValue,
+                ChangedAt = x.ChangedAt
+            })
+            .ToListAsync();
+
+        return Ok(history);
+    }
+
     [Authorize(Roles = $"{ApplicationRoles.Admin},{ApplicationRoles.Manager},{ApplicationRoles.Contributor}")]
     [HttpPost]
     [ProducesResponseType(typeof(DecisionDetailDto), StatusCodes.Status201Created)]
@@ -144,6 +258,8 @@ public class DecisionsController(
         {
             return validationResult;
         }
+
+        await CreateHistoryEntriesAsync(decision, request);
 
         decision.MeetingId = request.MeetingId!.Value;
         decision.Title = request.Title.Trim();
@@ -261,6 +377,46 @@ public class DecisionsController(
             .SingleAsync(x => x.Id == id);
 
         return MapDecisionDetail(decision);
+    }
+
+    private async Task CreateHistoryEntriesAsync(Decision decision, SaveDecisionRequestDto request)
+    {
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(currentUserId))
+        {
+            return;
+        }
+
+        var oldOwner = await userManager.FindByIdAsync(decision.OwnerId);
+        var newOwner = await userManager.FindByIdAsync(request.OwnerId);
+
+        var changes = new (string Field, string OldValue, string NewValue)[]
+        {
+            ("Title", decision.Title, request.Title.Trim()),
+            ("Owner", oldOwner?.FullName ?? decision.OwnerId, newOwner?.FullName ?? request.OwnerId),
+            ("Priority", decision.Priority.ToString(), request.Priority!.Value.ToString()),
+            ("Status", decision.Status.ToString(), request.Status!.Value.ToString()),
+            ("DueDate", FormatHistoryValue(decision.DueDate), FormatHistoryValue(request.DueDate))
+        };
+
+        foreach (var change in changes.Where(x => !string.Equals(x.OldValue, x.NewValue, StringComparison.Ordinal)))
+        {
+            dbContext.DecisionHistory.Add(new DecisionHistory
+            {
+                Id = Guid.NewGuid(),
+                DecisionId = decision.Id,
+                ChangedBy = currentUserId,
+                FieldChanged = change.Field,
+                OldValue = change.OldValue,
+                NewValue = change.NewValue,
+                ChangedAt = DateTime.UtcNow
+            });
+        }
+    }
+
+    private static string FormatHistoryValue(DateTime? value)
+    {
+        return value?.ToString("O") ?? string.Empty;
     }
 
     internal static DecisionSummaryDto MapDecisionSummary(Decision decision)
