@@ -1,8 +1,10 @@
 import { apiRequest } from './httpClient'
 import type {
+  AccountabilitySummary,
   CompletionTrendPoint,
   DashboardFilters,
   DashboardSummary,
+  OwnerPerformance,
   ReportBreakdownItem,
 } from '../types/api'
 
@@ -68,6 +70,22 @@ export const reportsApi = {
   completionTrend(filters: DashboardFilters, token: string) {
     return apiRequest<CompletionTrendPoint[]>(
       `/reports/completion-trend${buildReportQuery(filters)}`,
+      {},
+      token,
+    )
+  },
+
+  accountability(filters: DashboardFilters, token: string) {
+    return apiRequest<AccountabilitySummary>(
+      `/reports/accountability${buildReportQuery(filters)}`,
+      {},
+      token,
+    )
+  },
+
+  ownerPerformance(filters: DashboardFilters, token: string) {
+    return apiRequest<OwnerPerformance[]>(
+      `/reports/owner-performance${buildReportQuery(filters)}`,
       {},
       token,
     )

@@ -67,6 +67,28 @@ public class DecisionsController(
         return Ok(filtered);
     }
 
+    [HttpGet("my")]
+    [ProducesResponseType(typeof(IEnumerable<DecisionSummaryDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<DecisionSummaryDto>>> GetMyDecisions()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Unauthorized();
+        }
+
+        var decisions = await dbContext.Decisions
+            .AsNoTracking()
+            .Include(x => x.Meeting)
+            .Include(x => x.Owner)
+            .Where(x => x.OwnerId == userId)
+            .OrderBy(x => x.DueDate ?? DateTime.MaxValue)
+            .ThenByDescending(x => x.UpdatedAt)
+            .ToListAsync();
+
+        return Ok(decisions.Select(MapDecisionSummary));
+    }
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(DecisionDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

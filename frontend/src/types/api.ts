@@ -65,6 +65,27 @@ export interface CompletionTrendPoint {
   completedCount: number
 }
 
+export interface AccountabilitySummary {
+  rangeLabel: string
+  ownersWithAssignments: number
+  decisionsAssigned: number
+  overdueDecisions: number
+  blockedDecisions: number
+  averageCompletionRate: number
+}
+
+export interface OwnerPerformance {
+  ownerId: string
+  ownerName: string
+  decisionsAssigned: number
+  openCount: number
+  inProgressCount: number
+  blockedCount: number
+  overdueCount: number
+  completedCount: number
+  completionRate: number
+}
+
 export interface MeetingSummary {
   id: string
   title: string

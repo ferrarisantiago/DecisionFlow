@@ -46,6 +46,22 @@ public class ReportsController(IReportingService reportingService) : ControllerB
         return Ok(await reportingService.GetCompletionTrendAsync(query));
     }
 
+    [HttpGet("accountability")]
+    [ProducesResponseType(typeof(AccountabilitySummaryDto), StatusCodes.Status200OK)]
+    [Authorize(Roles = $"{ApplicationRoles.Admin},{ApplicationRoles.Manager}")]
+    public async Task<ActionResult<AccountabilitySummaryDto>> GetAccountability([FromQuery] ReportDateRangeQueryDto query)
+    {
+        return Ok(await reportingService.GetAccountabilitySummaryAsync(query));
+    }
+
+    [HttpGet("owner-performance")]
+    [ProducesResponseType(typeof(IEnumerable<OwnerPerformanceDto>), StatusCodes.Status200OK)]
+    [Authorize(Roles = $"{ApplicationRoles.Admin},{ApplicationRoles.Manager}")]
+    public async Task<ActionResult<IEnumerable<OwnerPerformanceDto>>> GetOwnerPerformance([FromQuery] ReportDateRangeQueryDto query)
+    {
+        return Ok(await reportingService.GetOwnerPerformanceAsync(query));
+    }
+
     [HttpGet("summary")]
     [ProducesResponseType(typeof(IEnumerable<ReportSummaryDto>), StatusCodes.Status200OK)]
     [Authorize(Roles = $"{ApplicationRoles.Admin},{ApplicationRoles.Manager}")]

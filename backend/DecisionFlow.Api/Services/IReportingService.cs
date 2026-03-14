@@ -10,4 +10,6 @@ public interface IReportingService
     Task<IReadOnlyList<ReportBreakdownItemDto>> GetDecisionsByOwnerAsync(ReportDateRangeQueryDto query);
     Task<IReadOnlyList<ReportBreakdownItemDto>> GetPriorityDistributionAsync(ReportDateRangeQueryDto query);
     Task<IReadOnlyList<ReportTrendPointDto>> GetCompletionTrendAsync(ReportDateRangeQueryDto query);
+    Task<AccountabilitySummaryDto> GetAccountabilitySummaryAsync(ReportDateRangeQueryDto query);
+    Task<IReadOnlyList<OwnerPerformanceDto>> GetOwnerPerformanceAsync(ReportDateRangeQueryDto query);
 }

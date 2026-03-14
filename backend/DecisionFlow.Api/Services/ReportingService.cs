@@ -169,6 +169,31 @@ public class ReportingService(ApplicationDbContext dbContext) : IReportingServic
         return BuildTrendSeries(completedDates, rangeStart, rangeEndExclusive);
     }
 
+    public async Task<AccountabilitySummaryDto> GetAccountabilitySummaryAsync(ReportDateRangeQueryDto query)
+    {
+        var window = ResolveWindow(query, DateTime.UtcNow);
+        var metrics = await BuildOwnerPerformanceAsync(window);
+        var ownersWithAssignments = metrics.Count(x => x.DecisionsAssigned > 0);
+
+        return new AccountabilitySummaryDto
+        {
+            RangeLabel = window.Label,
+            OwnersWithAssignments = ownersWithAssignments,
+            DecisionsAssigned = metrics.Sum(x => x.DecisionsAssigned),
+            OverdueDecisions = metrics.Sum(x => x.OverdueCount),
+            BlockedDecisions = metrics.Sum(x => x.BlockedCount),
+            AverageCompletionRate = ownersWithAssignments == 0
+                ? 0
+                : Math.Round(metrics.Where(x => x.DecisionsAssigned > 0).Average(x => x.CompletionRate), 1)
+        };
+    }
+
+    public async Task<IReadOnlyList<OwnerPerformanceDto>> GetOwnerPerformanceAsync(ReportDateRangeQueryDto query)
+    {
+        var window = ResolveWindow(query, DateTime.UtcNow);
+        return await BuildOwnerPerformanceAsync(window);
+    }
+
     private async Task<List<Decision>> LoadFilteredDecisionsAsync(DateRangeWindow window)
     {
         var query = dbContext.Decisions
@@ -299,6 +324,45 @@ public class ReportingService(ApplicationDbContext dbContext) : IReportingServic
             }))
             .OrderByDescending(x => x.Timestamp)
             .Take(6)
+            .ToList();
+    }
+
+    private async Task<IReadOnlyList<OwnerPerformanceDto>> BuildOwnerPerformanceAsync(DateRangeWindow window)
+    {
+        var utcNow = DateTime.UtcNow;
+        var decisions = await LoadFilteredDecisionsAsync(window);
+
+        return decisions
+            .GroupBy(x => new
+            {
+                x.OwnerId,
+                OwnerName = x.Owner != null ? x.Owner.FullName : "Unassigned"
+            })
+            .Select(group =>
+            {
+                var decisionCount = group.Count();
+                var overdueCount = group.Count(x => GetEffectiveStatus(x, utcNow) == DecisionStatus.Overdue);
+                var blockedCount = group.Count(x => GetEffectiveStatus(x, utcNow) == DecisionStatus.Blocked);
+                var completedCount = group.Count(x => x.Status == DecisionStatus.Completed);
+
+                return new OwnerPerformanceDto
+                {
+                    OwnerId = group.Key.OwnerId,
+                    OwnerName = group.Key.OwnerName,
+                    DecisionsAssigned = decisionCount,
+                    OpenCount = group.Count(x => GetEffectiveStatus(x, utcNow) == DecisionStatus.Open),
+                    InProgressCount = group.Count(x => GetEffectiveStatus(x, utcNow) == DecisionStatus.InProgress),
+                    BlockedCount = blockedCount,
+                    OverdueCount = overdueCount,
+                    CompletedCount = completedCount,
+                    CompletionRate = decisionCount == 0
+                        ? 0
+                        : Math.Round((double)completedCount / decisionCount * 100, 1)
+                };
+            })
+            .OrderByDescending(x => x.DecisionsAssigned)
+            .ThenByDescending(x => x.OverdueCount)
+            .ThenBy(x => x.OwnerName)
             .ToList();
     }
 

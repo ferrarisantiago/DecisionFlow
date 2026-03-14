@@ -975,6 +975,56 @@
   color: var(--muted);
 }
 
+.stats-grid--tasks,
+.stats-grid--accountability {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.my-tasks-sections {
+  display: grid;
+  gap: 1rem;
+}
+
+.task-decision-list {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.task-decision-card {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: rgba(250, 252, 255, 0.96);
+}
+
+.task-decision-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+}
+
+.task-decision-card__header strong {
+  display: block;
+  color: var(--heading);
+}
+
+.task-decision-card__header span {
+  color: var(--muted);
+}
+
+.detail-list--compact {
+  margin-top: 0;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
 @media (max-width: 1080px) {
   .app-shell,
   .login-shell,
@@ -991,6 +1041,8 @@
   }
 
   .stats-grid--dashboard,
+  .stats-grid--tasks,
+  .stats-grid--accountability,
   .dashboard-widgets,
   .dashboard-grid {
     grid-template-columns: 1fr;
@@ -1051,6 +1103,10 @@
   .widget-list__item,
   .dashboard-filter-bar {
     padding: 1rem;
+  }
+
+  .task-decision-card__header {
+    flex-direction: column;
   }
 
   .widget-list__item,
