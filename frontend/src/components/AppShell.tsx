@@ -17,20 +17,10 @@ const navigationItems: NavigationItem[] = [
   { label: 'Users', to: '/users', roles: ['Admin'] },
 ]
 
-const pageTitles: Record<string, string> = {
-  '/': 'Dashboard',
-  '/meetings': 'Meetings',
-  '/decisions': 'Decisions',
-  '/tasks': 'My Tasks',
-  '/reports': 'Reports',
-  '/users': 'Users',
-  '/unauthorized': 'Access Required',
-}
-
 function AppShell() {
   const { user, logout } = useAuth()
   const location = useLocation()
-  const currentTitle = pageTitles[location.pathname] ?? 'DecisionFlow'
+  const currentTitle = getPageTitle(location.pathname)
   const visibleNavigation = navigationItems.filter(
     (item) => !item.roles || (user ? item.roles.includes(user.role) : false),
   )
@@ -82,7 +72,7 @@ function AppShell() {
               <div>
                 <strong>{user?.fullName}</strong>
                 <span>
-                  {user?.email} · {user?.role}
+                  {user?.email} | {user?.role}
                 </span>
               </div>
             </div>
@@ -102,3 +92,47 @@ function AppShell() {
 }
 
 export default AppShell
+
+function getPageTitle(pathname: string) {
+  if (pathname === '/') {
+    return 'Dashboard'
+  }
+
+  if (pathname === '/meetings') {
+    return 'Meetings'
+  }
+
+  if (pathname === '/meetings/new') {
+    return 'Create Meeting'
+  }
+
+  if (pathname.startsWith('/meetings/') && pathname.endsWith('/edit')) {
+    return 'Edit Meeting'
+  }
+
+  if (pathname.startsWith('/meetings/')) {
+    return 'Meeting Details'
+  }
+
+  if (pathname === '/decisions') {
+    return 'Decisions'
+  }
+
+  if (pathname === '/tasks') {
+    return 'My Tasks'
+  }
+
+  if (pathname === '/reports') {
+    return 'Reports'
+  }
+
+  if (pathname === '/users') {
+    return 'Users'
+  }
+
+  if (pathname === '/unauthorized') {
+    return 'Access Required'
+  }
+
+  return 'DecisionFlow'
+}

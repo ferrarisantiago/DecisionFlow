@@ -16,9 +16,9 @@ public class DashboardController(ApplicationDbContext dbContext) : ControllerBas
     public async Task<ActionResult<DashboardSummaryDto>> GetSummary()
     {
         var upcomingMeeting = await dbContext.Meetings
-            .Where(x => x.ScheduledForUtc >= DateTime.UtcNow)
-            .OrderBy(x => x.ScheduledForUtc)
-            .Select(x => new { x.Title, x.ScheduledForUtc })
+            .Where(x => x.MeetingDate >= DateTime.UtcNow)
+            .OrderBy(x => x.MeetingDate)
+            .Select(x => new { x.Title, x.MeetingDate })
             .FirstOrDefaultAsync();
 
         var summary = new DashboardSummaryDto
@@ -28,7 +28,7 @@ public class DashboardController(ApplicationDbContext dbContext) : ControllerBas
             OpenDecisions = await dbContext.Decisions.CountAsync(x => x.Status != "Completed"),
             PendingTasks = await dbContext.ActionTasks.CountAsync(x => x.Status != "Completed"),
             NextMeetingTitle = upcomingMeeting?.Title ?? "No upcoming meetings",
-            NextMeetingUtc = upcomingMeeting?.ScheduledForUtc
+            NextMeetingUtc = upcomingMeeting?.MeetingDate
         };
 
         return Ok(summary);

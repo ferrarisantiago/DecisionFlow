@@ -8,6 +8,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Meeting> Meetings => Set<Meeting>();
+    public DbSet<MeetingParticipant> MeetingParticipants => Set<MeetingParticipant>();
     public DbSet<Decision> Decisions => Set<Decision>();
     public DbSet<ActionTaskItem> ActionTasks => Set<ActionTaskItem>();
 
@@ -18,12 +19,26 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         builder.Entity<Meeting>(entity =>
         {
             entity.Property(x => x.Title).HasMaxLength(200);
-            entity.Property(x => x.Agenda).HasMaxLength(2000);
-            entity.Property(x => x.Location).HasMaxLength(200);
+            entity.Property(x => x.Description).HasMaxLength(2000);
 
-            entity.HasOne(x => x.CreatedBy)
-                .WithMany(x => x.MeetingsCreated)
-                .HasForeignKey(x => x.CreatedById)
+            entity.HasOne(x => x.Organizer)
+                .WithMany(x => x.MeetingsOrganized)
+                .HasForeignKey(x => x.OrganizerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<MeetingParticipant>(entity =>
+        {
+            entity.HasIndex(x => new { x.MeetingId, x.UserId }).IsUnique();
+
+            entity.HasOne(x => x.Meeting)
+                .WithMany(x => x.Participants)
+                .HasForeignKey(x => x.MeetingId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.MeetingParticipations)
+                .HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

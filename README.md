@@ -1,6 +1,6 @@
 # DecisionFlow
 
-DecisionFlow is Phase 1 of an enterprise-style Meeting Decision Tracking System. This foundation delivers a secure ASP.NET Core API, a React + Vite frontend shell, seeded demo users, role-based navigation, and a professional internal dashboard layout.
+DecisionFlow is an enterprise-style Meeting Decision Tracking System. Phase 2 now delivers secure authentication, role-based navigation, and full meeting management with participant assignment across the ASP.NET Core API and React frontend.
 
 ## Stack
 
@@ -77,23 +77,27 @@ npm run dev
 ## Configuration notes
 
 - The API is configured for SQL Server with the default connection string in [appsettings.json](/c:/DecisionFlow/backend/DecisionFlow.Api/appsettings.json).
-- If SQL Server is unavailable in the local environment, the API automatically falls back to an in-memory EF Core database so the Phase 1 demo can still run.
+- If SQL Server is unavailable in the local environment, the API automatically falls back to an in-memory EF Core database so the local demo can still run.
 - To force SQL Server only, set `Database__AllowInMemoryFallback=false`.
 - To point to a different SQL Server instance, override `ConnectionStrings__DefaultConnection`.
 
-## Included Phase 1 features
+## Included features
 
 - JWT login endpoint and current-user endpoint
 - Seeded roles and demo users
 - Protected frontend routes
 - Sidebar navigation and top header
-- Placeholder pages for Dashboard, Meetings, Decisions, My Tasks, Reports, and Users
+- Dashboard, Decisions, My Tasks, Reports, and Users pages
 - Role-restricted Reports and Users pages
 - Seeded demo meeting, decision, and task data
+- Full meeting CRUD for Admin and Manager roles
+- Meeting details, organizer selection, and participant assignment
+- Read-only meeting visibility for Contributor and Viewer roles
 
 ## Verification
 
 - Backend build: successful
 - Frontend production build: successful
 - Backend login smoke test: successful against `http://localhost:5041/api/auth/login`
+- Phase 2 meeting CRUD smoke test: successful for manager create, participant add, and delete
 - Frontend dev server startup: successful on `http://127.0.0.1:5173/`

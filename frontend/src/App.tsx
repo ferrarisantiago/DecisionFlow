@@ -5,6 +5,8 @@ import { useAuth } from './context/AuthContext'
 import DashboardPage from './pages/DashboardPage'
 import DecisionsPage from './pages/DecisionsPage'
 import LoginPage from './pages/LoginPage'
+import MeetingDetailsPage from './pages/MeetingDetailsPage'
+import MeetingFormPage from './pages/MeetingFormPage'
 import MeetingsPage from './pages/MeetingsPage'
 import MyTasksPage from './pages/MyTasksPage'
 import ReportsPage from './pages/ReportsPage'
@@ -27,8 +29,14 @@ function App() {
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
           <Route path="/meetings" element={<MeetingsPage />} />
+          <Route path="/meetings/:meetingId" element={<MeetingDetailsPage />} />
           <Route path="/decisions" element={<DecisionsPage />} />
           <Route path="/tasks" element={<MyTasksPage />} />
+
+          <Route element={<ProtectedRoute allowedRoles={['Admin', 'Manager']} />}>
+            <Route path="/meetings/new" element={<MeetingFormPage />} />
+            <Route path="/meetings/:meetingId/edit" element={<MeetingFormPage />} />
+          </Route>
 
           <Route
             element={<ProtectedRoute allowedRoles={['Admin', 'Manager']} />}

@@ -80,10 +80,39 @@ public static class SeedData
             {
                 Id = Guid.NewGuid(),
                 Title = "Q2 Product Steering Committee",
-                Agenda = "Review rollout risks, staffing, and launch decisions for the next release window.",
-                ScheduledForUtc = DateTime.UtcNow.AddDays(2).Date.AddHours(1),
-                Location = "Conference Room Atlas / Teams",
-                CreatedById = seededUsers[ApplicationRoles.Manager].Id
+                Description = "Review rollout risks, staffing, launch sequencing, and decision owners for the next release window.",
+                MeetingDate = DateTime.UtcNow.AddDays(2).Date.AddHours(1),
+                OrganizerId = seededUsers[ApplicationRoles.Manager].Id,
+                CreatedAt = DateTime.UtcNow.AddDays(-3),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1)
+            };
+
+            var participants = new[]
+            {
+                new MeetingParticipant
+                {
+                    Id = Guid.NewGuid(),
+                    MeetingId = kickoffMeeting.Id,
+                    UserId = seededUsers[ApplicationRoles.Admin].Id
+                },
+                new MeetingParticipant
+                {
+                    Id = Guid.NewGuid(),
+                    MeetingId = kickoffMeeting.Id,
+                    UserId = seededUsers[ApplicationRoles.Manager].Id
+                },
+                new MeetingParticipant
+                {
+                    Id = Guid.NewGuid(),
+                    MeetingId = kickoffMeeting.Id,
+                    UserId = seededUsers[ApplicationRoles.Contributor].Id
+                },
+                new MeetingParticipant
+                {
+                    Id = Guid.NewGuid(),
+                    MeetingId = kickoffMeeting.Id,
+                    UserId = seededUsers[ApplicationRoles.Viewer].Id
+                }
             };
 
             var launchDecision = new Decision
@@ -131,6 +160,7 @@ public static class SeedData
             };
 
             await context.Meetings.AddAsync(kickoffMeeting);
+            await context.MeetingParticipants.AddRangeAsync(participants);
             await context.Decisions.AddRangeAsync(launchDecision, trainingDecision);
             await context.ActionTasks.AddRangeAsync(actionTasks);
             await context.SaveChangesAsync();

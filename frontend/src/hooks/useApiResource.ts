@@ -7,6 +7,7 @@ export function useApiResource<T>(path: string, initialValue: T) {
   const [data, setData] = useState<T>(initialValue)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     if (!token) {
@@ -46,7 +47,11 @@ export function useApiResource<T>(path: string, initialValue: T) {
     return () => {
       isActive = false
     }
-  }, [logout, path, token])
+  }, [logout, path, refreshKey, token])
 
-  return { data, isLoading, error }
+  function refresh() {
+    setRefreshKey((current) => current + 1)
+  }
+
+  return { data, setData, isLoading, error, refresh }
 }

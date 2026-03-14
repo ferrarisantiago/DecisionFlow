@@ -12,10 +12,44 @@ export interface DashboardSummary {
 export interface MeetingSummary {
   id: string
   title: string
-  agenda: string
-  scheduledForUtc: string
-  location: string
+  description: string
+  meetingDate: string
+  organizerId: string
+  organizerName: string
+  participantCount: number
   decisionCount: number
+}
+
+export interface MeetingParticipant {
+  id: string
+  userId: string
+  fullName: string
+  email: string
+  role: string
+}
+
+export interface MeetingDetail {
+  id: string
+  title: string
+  description: string
+  meetingDate: string
+  organizerId: string
+  organizerName: string
+  createdAt: string
+  updatedAt: string
+  decisionCount: number
+  participants: MeetingParticipant[]
+}
+
+export interface SaveMeetingRequest {
+  title: string
+  description: string
+  meetingDate: string
+  organizerId: string
+}
+
+export interface UpdateParticipantsRequest {
+  userIds: string[]
 }
 
 export interface DecisionSummary {
@@ -39,6 +73,13 @@ export interface TaskSummary {
 export interface ReportSummary {
   label: string
   value: string
+}
+
+export interface UserLookup {
+  id: string
+  email: string
+  fullName: string
+  role: string
 }
 
 export type UsersResponse = AuthUser[]

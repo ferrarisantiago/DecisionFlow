@@ -18,7 +18,7 @@ public class ReportsController(ApplicationDbContext dbContext) : ControllerBase
     {
         var report = new List<ReportSummaryDto>
         {
-            new() { Label = "Meetings This Week", Value = (await dbContext.Meetings.CountAsync(x => x.ScheduledForUtc >= DateTime.UtcNow.Date && x.ScheduledForUtc < DateTime.UtcNow.Date.AddDays(7))).ToString() },
+            new() { Label = "Meetings This Week", Value = (await dbContext.Meetings.CountAsync(x => x.MeetingDate >= DateTime.UtcNow.Date && x.MeetingDate < DateTime.UtcNow.Date.AddDays(7))).ToString() },
             new() { Label = "Open Decisions", Value = (await dbContext.Decisions.CountAsync(x => x.Status != "Completed")).ToString() },
             new() { Label = "Pending Tasks", Value = (await dbContext.ActionTasks.CountAsync(x => x.Status != "Completed")).ToString() }
         };
