@@ -12,4 +12,9 @@ public interface IReportingService
     Task<IReadOnlyList<ReportTrendPointDto>> GetCompletionTrendAsync(ReportDateRangeQueryDto query);
     Task<AccountabilitySummaryDto> GetAccountabilitySummaryAsync(ReportDateRangeQueryDto query);
     Task<IReadOnlyList<OwnerPerformanceDto>> GetOwnerPerformanceAsync(ReportDateRangeQueryDto query);
+    Task<IReadOnlyList<OwnerPerformanceDto>> GetOwnersReportAsync(AdvancedReportQueryDto query);
+    Task<IReadOnlyList<DecisionReportRowDto>> GetOverdueReportAsync(AdvancedReportQueryDto query);
+    Task<IReadOnlyList<PerformanceReportRowDto>> GetPerformanceReportAsync(AdvancedReportQueryDto query);
+    Task<IReadOnlyList<MeetingActivityReportDto>> GetMeetingsReportAsync(AdvancedReportQueryDto query);
+    Task<IReadOnlyList<DecisionReportRowDto>> GetBlockedReportAsync(AdvancedReportQueryDto query);
 }

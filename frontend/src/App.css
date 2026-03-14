@@ -1025,6 +1025,17 @@
   overflow-x: auto;
 }
 
+.report-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.report-empty-state {
+  margin: 0;
+}
+
 @media (max-width: 1080px) {
   .app-shell,
   .login-shell,
@@ -1054,6 +1065,10 @@
   }
 
   .column-chart {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .report-filter-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -1103,6 +1118,10 @@
   .widget-list__item,
   .dashboard-filter-bar {
     padding: 1rem;
+  }
+
+  .report-filter-grid {
+    grid-template-columns: 1fr;
   }
 
   .task-decision-card__header {

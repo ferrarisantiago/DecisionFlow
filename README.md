@@ -1,6 +1,6 @@
 # DecisionFlow
 
-DecisionFlow is an enterprise-style Meeting Decision Tracking System. Phase 6 now delivers secure authentication, role-based navigation, full meeting management, decision tracking linked directly to meetings, an auditable collaboration trail, a professional analytics dashboard, and user-focused accountability views for owned decisions across the ASP.NET Core API and React frontend.
+DecisionFlow is an enterprise-style Meeting Decision Tracking System. Phase 7 now delivers secure authentication, role-based navigation, full meeting management, decision tracking linked directly to meetings, an auditable collaboration trail, analytics dashboards, accountability views, and advanced reporting with CSV export across the ASP.NET Core API and React frontend.
 
 ## Stack
 
@@ -106,6 +106,9 @@ npm run dev
 - Personal `My Tasks` workspace powered by assigned decisions for the logged-in user
 - Accountability reporting for decisions per owner, overdue load, blocked work, and completion rate
 - Admin and Manager reporting access with contributor-safe personal task visibility
+- Advanced report tables for owners, overdue decisions, completion performance, active meetings, and blocked work
+- Shared report filters for date range, owner, priority, status, and meeting scope
+- CSV export endpoints and report-level export buttons for management workflows
 
 ## Verification
 
@@ -117,4 +120,5 @@ npm run dev
 - Phase 4 collaboration smoke test: successful for manager comment creation plus comment/history retrieval
 - Phase 5 dashboard analytics smoke test: successful for KPI summary plus status, owner, priority, and completion-trend endpoints
 - Phase 6 accountability smoke test: successful for contributor `/decisions/my`, manager accountability reports, and contributor report access denial
+- Phase 7 advanced reporting smoke test: successful for advanced report endpoints plus CSV export preview
 - Frontend dev server startup: successful on `http://127.0.0.1:5173/`

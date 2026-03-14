@@ -24,6 +24,13 @@ export interface DashboardFilters {
   endDate: string
 }
 
+export interface ReportFilters extends DashboardFilters {
+  ownerId: string
+  priority: string
+  status: string
+  meetingId: string
+}
+
 export interface DashboardDeadline {
   id: string
   title: string
@@ -84,6 +91,39 @@ export interface OwnerPerformance {
   overdueCount: number
   completedCount: number
   completionRate: number
+}
+
+export interface DecisionReportRow {
+  id: string
+  title: string
+  ownerName: string
+  meetingTitle: string
+  priority: string
+  status: string
+  dueDate: string | null
+  updatedAt: string
+}
+
+export interface PerformanceReportRow {
+  ownerId: string
+  ownerName: string
+  decisionsAssigned: number
+  completedCount: number
+  overdueCount: number
+  blockedCount: number
+  completionRate: number
+}
+
+export interface MeetingActivityReport {
+  meetingId: string
+  meetingTitle: string
+  organizerName: string
+  meetingDate: string
+  participantCount: number
+  decisionCount: number
+  commentCount: number
+  historyCount: number
+  activityScore: number
 }
 
 export interface MeetingSummary {

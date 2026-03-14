@@ -194,6 +194,133 @@ public class ReportingService(ApplicationDbContext dbContext) : IReportingServic
         return await BuildOwnerPerformanceAsync(window);
     }
 
+    public async Task<IReadOnlyList<OwnerPerformanceDto>> GetOwnersReportAsync(AdvancedReportQueryDto query)
+    {
+        var decisions = await LoadAdvancedDecisionsAsync(query);
+        return BuildOwnerPerformance(decisions);
+    }
+
+    public async Task<IReadOnlyList<DecisionReportRowDto>> GetOverdueReportAsync(AdvancedReportQueryDto query)
+    {
+        var utcNow = DateTime.UtcNow;
+        var decisions = await LoadAdvancedDecisionsAsync(query);
+
+        return decisions
+            .Where(x => GetEffectiveStatus(x, utcNow) == DecisionStatus.Overdue)
+            .OrderBy(x => x.DueDate ?? DateTime.MaxValue)
+            .ThenBy(x => x.Title)
+            .Select(x => MapDecisionReportRow(x, utcNow))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<PerformanceReportRowDto>> GetPerformanceReportAsync(AdvancedReportQueryDto query)
+    {
+        var decisions = await LoadAdvancedDecisionsAsync(query);
+        return BuildOwnerPerformance(decisions)
+            .Select(x => new PerformanceReportRowDto
+            {
+                OwnerId = x.OwnerId,
+                OwnerName = x.OwnerName,
+                DecisionsAssigned = x.DecisionsAssigned,
+                CompletedCount = x.CompletedCount,
+                OverdueCount = x.OverdueCount,
+                BlockedCount = x.BlockedCount,
+                CompletionRate = x.CompletionRate
+            })
+            .OrderByDescending(x => x.CompletionRate)
+            .ThenByDescending(x => x.CompletedCount)
+            .ThenBy(x => x.OwnerName)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<MeetingActivityReportDto>> GetMeetingsReportAsync(AdvancedReportQueryDto query)
+    {
+        var utcNow = DateTime.UtcNow;
+        var window = ResolveWindow(query, utcNow);
+        var filteredMeetingId = Guid.TryParse(query.MeetingId, out var meetingId) ? meetingId : Guid.Empty;
+        var filteredPriority = ParsePriority(query.Priority);
+        var filteredStatus = ParseStatus(query.Status);
+
+        var meetingsQuery = dbContext.Meetings
+            .AsNoTracking()
+            .Include(x => x.Organizer)
+            .Include(x => x.Participants)
+            .Include(x => x.Decisions)
+                .ThenInclude(x => x.Owner)
+            .Include(x => x.Decisions)
+                .ThenInclude(x => x.Comments)
+            .Include(x => x.Decisions)
+                .ThenInclude(x => x.HistoryEntries)
+            .AsQueryable();
+
+        if (window.StartUtc.HasValue)
+        {
+            meetingsQuery = meetingsQuery.Where(x => x.MeetingDate >= window.StartUtc.Value);
+        }
+
+        if (window.EndUtcExclusive.HasValue)
+        {
+            meetingsQuery = meetingsQuery.Where(x => x.MeetingDate < window.EndUtcExclusive.Value);
+        }
+
+        if (filteredMeetingId != Guid.Empty)
+        {
+            meetingsQuery = meetingsQuery.Where(x => x.Id == filteredMeetingId);
+        }
+
+        var meetings = await meetingsQuery.ToListAsync();
+
+        return meetings
+            .Select(meeting =>
+            {
+                var filteredDecisions = meeting.Decisions
+                    .Where(x => string.IsNullOrWhiteSpace(query.OwnerId) || x.OwnerId == query.OwnerId)
+                    .Where(x => filteredPriority is null || x.Priority == filteredPriority.Value)
+                    .Where(x => filteredStatus is null || GetEffectiveStatus(x, utcNow) == filteredStatus.Value)
+                    .ToList();
+
+                var commentCount = filteredDecisions.Sum(x => x.Comments.Count);
+                var historyCount = filteredDecisions.Sum(x => x.HistoryEntries.Count);
+                var decisionCount = filteredDecisions.Count;
+                var activityScore = decisionCount + commentCount + historyCount;
+
+                return new MeetingActivityReportDto
+                {
+                    MeetingId = meeting.Id,
+                    MeetingTitle = meeting.Title,
+                    OrganizerName = meeting.Organizer?.FullName ?? string.Empty,
+                    MeetingDate = meeting.MeetingDate,
+                    ParticipantCount = meeting.Participants.Count,
+                    DecisionCount = decisionCount,
+                    CommentCount = commentCount,
+                    HistoryCount = historyCount,
+                    ActivityScore = activityScore
+                };
+            })
+            .Where(x =>
+                string.IsNullOrWhiteSpace(query.OwnerId) &&
+                string.IsNullOrWhiteSpace(query.Priority) &&
+                string.IsNullOrWhiteSpace(query.Status)
+                    ? true
+                    : x.DecisionCount > 0)
+            .OrderByDescending(x => x.ActivityScore)
+            .ThenByDescending(x => x.MeetingDate)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<DecisionReportRowDto>> GetBlockedReportAsync(AdvancedReportQueryDto query)
+    {
+        var utcNow = DateTime.UtcNow;
+        var decisions = await LoadAdvancedDecisionsAsync(query);
+
+        return decisions
+            .Where(x => GetEffectiveStatus(x, utcNow) == DecisionStatus.Blocked)
+            .OrderByDescending(x => x.UpdatedAt)
+            .ThenBy(x => x.Title)
+            .Select(x => MapDecisionReportRow(x, utcNow))
+            .ToList();
+    }
+
     private async Task<List<Decision>> LoadFilteredDecisionsAsync(DateRangeWindow window)
     {
         var query = dbContext.Decisions
@@ -215,6 +342,22 @@ public class ReportingService(ApplicationDbContext dbContext) : IReportingServic
         return await query
             .OrderByDescending(x => x.UpdatedAt)
             .ToListAsync();
+    }
+
+    private async Task<List<Decision>> LoadAdvancedDecisionsAsync(AdvancedReportQueryDto query)
+    {
+        var utcNow = DateTime.UtcNow;
+        var decisions = await LoadFilteredDecisionsAsync(ResolveWindow(query, utcNow));
+        var filteredMeetingId = Guid.TryParse(query.MeetingId, out var meetingId) ? meetingId : Guid.Empty;
+        var filteredPriority = ParsePriority(query.Priority);
+        var filteredStatus = ParseStatus(query.Status);
+
+        return decisions
+            .Where(x => string.IsNullOrWhiteSpace(query.OwnerId) || x.OwnerId == query.OwnerId)
+            .Where(x => filteredPriority is null || x.Priority == filteredPriority.Value)
+            .Where(x => filteredMeetingId == Guid.Empty || x.MeetingId == filteredMeetingId)
+            .Where(x => filteredStatus is null || GetEffectiveStatus(x, utcNow) == filteredStatus.Value)
+            .ToList();
     }
 
     private async Task<int> CountMeetingsAsync(DateRangeWindow window)
@@ -329,8 +472,13 @@ public class ReportingService(ApplicationDbContext dbContext) : IReportingServic
 
     private async Task<IReadOnlyList<OwnerPerformanceDto>> BuildOwnerPerformanceAsync(DateRangeWindow window)
     {
-        var utcNow = DateTime.UtcNow;
         var decisions = await LoadFilteredDecisionsAsync(window);
+        return BuildOwnerPerformance(decisions);
+    }
+
+    private IReadOnlyList<OwnerPerformanceDto> BuildOwnerPerformance(IEnumerable<Decision> decisions)
+    {
+        var utcNow = DateTime.UtcNow;
 
         return decisions
             .GroupBy(x => new
@@ -364,6 +512,35 @@ public class ReportingService(ApplicationDbContext dbContext) : IReportingServic
             .ThenByDescending(x => x.OverdueCount)
             .ThenBy(x => x.OwnerName)
             .ToList();
+    }
+
+    private static DecisionReportRowDto MapDecisionReportRow(Decision decision, DateTime utcNow)
+    {
+        return new DecisionReportRowDto
+        {
+            Id = decision.Id,
+            Title = decision.Title,
+            OwnerName = decision.Owner?.FullName ?? string.Empty,
+            MeetingTitle = decision.Meeting?.Title ?? string.Empty,
+            Priority = decision.Priority.ToString(),
+            Status = GetEffectiveStatus(decision, utcNow).ToString(),
+            DueDate = decision.DueDate,
+            UpdatedAt = decision.UpdatedAt
+        };
+    }
+
+    private static DecisionPriority? ParsePriority(string value)
+    {
+        return Enum.TryParse<DecisionPriority>(value, true, out var parsedPriority)
+            ? parsedPriority
+            : null;
+    }
+
+    private static DecisionStatus? ParseStatus(string value)
+    {
+        return Enum.TryParse<DecisionStatus>(value, true, out var parsedStatus)
+            ? parsedStatus
+            : null;
     }
 
     private static IReadOnlyList<ReportTrendPointDto> BuildTrendSeries(
