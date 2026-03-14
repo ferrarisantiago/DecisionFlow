@@ -1,0 +1,60 @@
+:root {
+  font-family:
+    Aptos,
+    'Segoe UI',
+    'Trebuchet MS',
+    sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #18304d;
+  background:
+    radial-gradient(circle at top, rgba(80, 138, 255, 0.1), transparent 28%),
+    linear-gradient(180deg, #eef5fb, #f7fafc);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --heading: #102742;
+  --muted: #5f738b;
+  --sidebar-text: #c9d9ef;
+  --surface: rgba(255, 255, 255, 0.95);
+  --border: rgba(137, 165, 196, 0.28);
+  --accent-strong: #0a4eb7;
+  --shadow-soft: 0 18px 42px rgba(26, 47, 80, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+body,
+button,
+input {
+  font: inherit;
+}
+
+button {
+  border: 0;
+}
+
+a {
+  color: inherit;
+}
+
+p {
+  max-width: 70ch;
+}
+
+.eyebrow {
+  color: var(--muted);
+}

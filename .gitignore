@@ -1,0 +1,15 @@
+# Build outputs
+backend/**/bin/
+backend/**/obj/
+frontend/dist/
+
+# Local runtime artifacts
+*.log
+backend/DecisionFlow.Api/startup.out.log
+backend/DecisionFlow.Api/startup.err.log
+frontend/vite.out.log
+frontend/vite.err.log
+
+# Environment
+.DS_Store
+Thumbs.db

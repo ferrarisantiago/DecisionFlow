@@ -1,0 +1,141 @@
+using DecisionFlow.Api.Auth;
+using DecisionFlow.Api.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace DecisionFlow.Api.Data;
+
+public static class SeedData
+{
+    public static async Task InitializeAsync(IServiceProvider serviceProvider)
+    {
+        var context = serviceProvider.GetRequiredService<ApplicationDbContext>();
+        var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        await context.Database.EnsureCreatedAsync();
+
+        foreach (var role in ApplicationRoles.All)
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+            {
+                await roleManager.CreateAsync(new IdentityRole(role));
+            }
+        }
+
+        var usersToSeed = new[]
+        {
+            new DemoUser("admin@local", "Password123!", "Avery Admin", ApplicationRoles.Admin),
+            new DemoUser("manager@local", "Password123!", "Morgan Manager", ApplicationRoles.Manager),
+            new DemoUser("contributor@local", "Password123!", "Casey Contributor", ApplicationRoles.Contributor),
+            new DemoUser("viewer@local", "Password123!", "Taylor Viewer", ApplicationRoles.Viewer)
+        };
+
+        var seededUsers = new Dictionary<string, ApplicationUser>();
+
+        foreach (var demoUser in usersToSeed)
+        {
+            var existingUser = await userManager.Users.SingleOrDefaultAsync(x => x.Email == demoUser.Email);
+
+            if (existingUser is null)
+            {
+                existingUser = new ApplicationUser
+                {
+                    UserName = demoUser.Email,
+                    Email = demoUser.Email,
+                    FullName = demoUser.FullName,
+                    EmailConfirmed = true
+                };
+
+                var createResult = await userManager.CreateAsync(existingUser, demoUser.Password);
+                if (!createResult.Succeeded)
+                {
+                    var errors = string.Join("; ", createResult.Errors.Select(x => x.Description));
+                    throw new InvalidOperationException($"Unable to create demo user {demoUser.Email}: {errors}");
+                }
+            }
+            else if (existingUser.FullName != demoUser.FullName)
+            {
+                existingUser.FullName = demoUser.FullName;
+                await userManager.UpdateAsync(existingUser);
+            }
+
+            var existingRoles = await userManager.GetRolesAsync(existingUser);
+            if (!existingRoles.Contains(demoUser.Role))
+            {
+                if (existingRoles.Count > 0)
+                {
+                    await userManager.RemoveFromRolesAsync(existingUser, existingRoles);
+                }
+
+                await userManager.AddToRoleAsync(existingUser, demoUser.Role);
+            }
+
+            seededUsers[demoUser.Role] = existingUser;
+        }
+
+        if (!await context.Meetings.AnyAsync())
+        {
+            var kickoffMeeting = new Meeting
+            {
+                Id = Guid.NewGuid(),
+                Title = "Q2 Product Steering Committee",
+                Agenda = "Review rollout risks, staffing, and launch decisions for the next release window.",
+                ScheduledForUtc = DateTime.UtcNow.AddDays(2).Date.AddHours(1),
+                Location = "Conference Room Atlas / Teams",
+                CreatedById = seededUsers[ApplicationRoles.Manager].Id
+            };
+
+            var launchDecision = new Decision
+            {
+                Id = Guid.NewGuid(),
+                MeetingId = kickoffMeeting.Id,
+                Summary = "Proceed with the phased launch for the enterprise approvals module.",
+                Status = "In Progress",
+                CreatedAtUtc = DateTime.UtcNow.AddDays(-1),
+                OwnerId = seededUsers[ApplicationRoles.Contributor].Id,
+                DueDateUtc = DateTime.UtcNow.AddDays(7)
+            };
+
+            var trainingDecision = new Decision
+            {
+                Id = Guid.NewGuid(),
+                MeetingId = kickoffMeeting.Id,
+                Summary = "Prepare manager training materials before the first customer pilot.",
+                Status = "Open",
+                CreatedAtUtc = DateTime.UtcNow.AddDays(-1),
+                OwnerId = seededUsers[ApplicationRoles.Manager].Id,
+                DueDateUtc = DateTime.UtcNow.AddDays(10)
+            };
+
+            var actionTasks = new[]
+            {
+                new ActionTaskItem
+                {
+                    Id = Guid.NewGuid(),
+                    Title = "Confirm launch checklist owners",
+                    Status = "Pending",
+                    DecisionId = launchDecision.Id,
+                    AssignedToId = seededUsers[ApplicationRoles.Contributor].Id,
+                    DueDateUtc = DateTime.UtcNow.AddDays(3)
+                },
+                new ActionTaskItem
+                {
+                    Id = Guid.NewGuid(),
+                    Title = "Draft pilot briefing deck",
+                    Status = "Pending",
+                    DecisionId = trainingDecision.Id,
+                    AssignedToId = seededUsers[ApplicationRoles.Manager].Id,
+                    DueDateUtc = DateTime.UtcNow.AddDays(5)
+                }
+            };
+
+            await context.Meetings.AddAsync(kickoffMeeting);
+            await context.Decisions.AddRangeAsync(launchDecision, trainingDecision);
+            await context.ActionTasks.AddRangeAsync(actionTasks);
+            await context.SaveChangesAsync();
+        }
+    }
+
+    private sealed record DemoUser(string Email, string Password, string FullName, string Role);
+}
