@@ -167,7 +167,7 @@ public static class SeedData
                 CreatedAt = DateTime.UtcNow.AddDays(-15),
                 UpdatedAt = DateTime.UtcNow.AddDays(-1),
                 OwnerId = seededUsers[ApplicationRoles.Manager].Id,
-                DueDate = DateTime.UtcNow.AddDays(10),
+                DueDate = DateTime.UtcNow.AddDays(3),
                 ImpactLevel = ImpactLevel.Medium
             };
 
@@ -180,7 +180,7 @@ public static class SeedData
                 Priority = DecisionPriority.Critical,
                 Status = DecisionStatus.Blocked,
                 CreatedAt = DateTime.UtcNow.AddDays(-12),
-                UpdatedAt = DateTime.UtcNow.AddDays(-2),
+                UpdatedAt = DateTime.UtcNow.AddDays(-8),
                 OwnerId = seededUsers[ApplicationRoles.Admin].Id,
                 DueDate = DateTime.UtcNow.AddDays(4),
                 ImpactLevel = ImpactLevel.High

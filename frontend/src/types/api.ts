@@ -16,6 +16,21 @@ export interface DashboardSummary {
   blockedDecisionItems: DashboardBlockedDecision[]
 }
 
+export interface NotificationItem {
+  id: string
+  userId: string
+  userName: string
+  decisionId: string
+  decisionTitle: string
+  meetingTitle: string
+  type: string
+  title: string
+  message: string
+  isRead: boolean
+  createdAt: string
+  readAt: string | null
+}
+
 export type DashboardRange = 'all' | 'thisMonth' | 'last30Days' | 'custom'
 
 export interface DashboardFilters {

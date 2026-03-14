@@ -57,6 +57,8 @@ builder.Services
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IReportingService, ReportingService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddHostedService<NotificationReminderHostedService>();
 
 builder.Services.AddCors(options =>
 {
@@ -159,6 +161,8 @@ using (var scope = app.Services.CreateScope())
     try
     {
         await SeedData.InitializeAsync(services);
+        var notificationService = services.GetRequiredService<INotificationService>();
+        await notificationService.ScanAndCreateRemindersAsync();
     }
     catch (Exception ex)
     {

@@ -17,5 +17,6 @@ public class Decision
     public DateTime UpdatedAt { get; set; }
     public ICollection<DecisionComment> Comments { get; set; } = new List<DecisionComment>();
     public ICollection<DecisionHistory> HistoryEntries { get; set; } = new List<DecisionHistory>();
+    public ICollection<NotificationItem> Notifications { get; set; } = new List<NotificationItem>();
     public ICollection<ActionTaskItem> Tasks { get; set; } = new List<ActionTaskItem>();
 }

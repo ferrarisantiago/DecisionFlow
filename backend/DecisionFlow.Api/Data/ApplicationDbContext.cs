@@ -12,6 +12,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Decision> Decisions => Set<Decision>();
     public DbSet<DecisionComment> DecisionComments => Set<DecisionComment>();
     public DbSet<DecisionHistory> DecisionHistory => Set<DecisionHistory>();
+    public DbSet<NotificationItem> Notifications => Set<NotificationItem>();
     public DbSet<ActionTaskItem> ActionTasks => Set<ActionTaskItem>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -108,6 +109,23 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .WithMany(x => x.AssignedTasks)
                 .HasForeignKey(x => x.AssignedToId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<NotificationItem>(entity =>
+        {
+            entity.Property(x => x.Type).HasConversion<string>().HasMaxLength(50);
+            entity.Property(x => x.Title).HasMaxLength(200);
+            entity.Property(x => x.Message).HasMaxLength(1000);
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.Notifications)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.Decision)
+                .WithMany(x => x.Notifications)
+                .HasForeignKey(x => x.DecisionId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
