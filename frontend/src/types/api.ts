@@ -39,6 +39,7 @@ export interface MeetingDetail {
   updatedAt: string
   decisionCount: number
   participants: MeetingParticipant[]
+  decisions: DecisionSummary[]
 }
 
 export interface SaveMeetingRequest {
@@ -54,11 +55,52 @@ export interface UpdateParticipantsRequest {
 
 export interface DecisionSummary {
   id: string
-  summary: string
+  meetingId: string
+  title: string
+  description: string
+  ownerId: string
   status: string
   meetingTitle: string
   ownerName: string
-  dueDateUtc: string | null
+  priority: string
+  dueDate: string | null
+  impactLevel: string
+}
+
+export interface DecisionDetail {
+  id: string
+  meetingId: string
+  meetingTitle: string
+  title: string
+  description: string
+  ownerId: string
+  ownerName: string
+  priority: string
+  status: string
+  workflowStatus: string
+  dueDate: string | null
+  impactLevel: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SaveDecisionRequest {
+  meetingId: string
+  title: string
+  description: string
+  ownerId: string
+  priority: string
+  status: string
+  dueDate: string | null
+  impactLevel: string
+}
+
+export interface DecisionFilters {
+  status: string
+  priority: string
+  ownerId: string
+  overdueOnly: boolean
+  search: string
 }
 
 export interface TaskSummary {

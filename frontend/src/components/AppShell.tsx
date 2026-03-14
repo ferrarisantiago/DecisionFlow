@@ -118,6 +118,18 @@ function getPageTitle(pathname: string) {
     return 'Decisions'
   }
 
+  if (pathname === '/decisions/new') {
+    return 'Create Decision'
+  }
+
+  if (pathname.startsWith('/decisions/') && pathname.endsWith('/edit')) {
+    return 'Edit Decision'
+  }
+
+  if (pathname.startsWith('/decisions/')) {
+    return 'Decision Details'
+  }
+
   if (pathname === '/tasks') {
     return 'My Tasks'
   }

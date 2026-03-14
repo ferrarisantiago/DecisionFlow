@@ -44,8 +44,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         builder.Entity<Decision>(entity =>
         {
-            entity.Property(x => x.Summary).HasMaxLength(2000);
-            entity.Property(x => x.Status).HasMaxLength(80);
+            entity.Property(x => x.Title).HasMaxLength(200);
+            entity.Property(x => x.Description).HasMaxLength(2000);
+            entity.Property(x => x.Priority).HasConversion<string>().HasMaxLength(40);
+            entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(40);
+            entity.Property(x => x.ImpactLevel).HasConversion<string>().HasMaxLength(40);
 
             entity.HasOne(x => x.Meeting)
                 .WithMany(x => x.Decisions)

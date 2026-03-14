@@ -18,6 +18,7 @@ const emptyMeeting: MeetingDetail = {
   updatedAt: '',
   decisionCount: 0,
   participants: [],
+  decisions: [],
 }
 
 function MeetingDetailsPage() {
@@ -26,6 +27,7 @@ function MeetingDetailsPage() {
   const { user } = useAuth()
   const { run } = useAuthorizedRequest()
   const canManage = user ? ['Admin', 'Manager'].includes(user.role) : false
+  const canCreateDecision = user ? user.role !== 'Viewer' : false
   const { data, setData, isLoading, error } = useApiResource<MeetingDetail>(
     `/meetings/${meetingId}`,
     emptyMeeting,
@@ -264,6 +266,46 @@ function MeetingDetailsPage() {
           </div>
         </article>
       ) : null}
+
+      <article className="content-card">
+        <div className="section-heading section-heading--actions section-heading--compact">
+          <div>
+            <span className="eyebrow">Linked decisions</span>
+            <h3>{data.decisionCount} tracked decisions</h3>
+          </div>
+
+          {canCreateDecision ? (
+            <button
+              className="secondary-button"
+              onClick={() => navigate(`/decisions/new?meetingId=${data.id}`)}
+              type="button"
+            >
+              Add decision
+            </button>
+          ) : null}
+        </div>
+
+        <div className="participant-list">
+          {data.decisions.length === 0 ? (
+            <p>No decisions have been linked to this meeting yet.</p>
+          ) : (
+            data.decisions.map((decision) => (
+              <div key={decision.id} className="participant-card">
+                <div>
+                  <strong>{decision.title}</strong>
+                  <span>
+                    {decision.ownerName} | {decision.priority} | {decision.status}
+                  </span>
+                </div>
+
+                <Link className="table-link" to={`/decisions/${decision.id}`}>
+                  View
+                </Link>
+              </div>
+            ))
+          )}
+        </div>
+      </article>
     </section>
   )
 }

@@ -1,3 +1,5 @@
+using DecisionFlow.Api.DTOs.Decisions;
+
 namespace DecisionFlow.Api.DTOs.Meetings;
 
 public class MeetingDetailDto
@@ -12,4 +14,5 @@ public class MeetingDetailDto
     public DateTime UpdatedAt { get; set; }
     public int DecisionCount { get; set; }
     public List<MeetingParticipantDto> Participants { get; set; } = [];
+    public List<DecisionSummaryDto> Decisions { get; set; } = [];
 }

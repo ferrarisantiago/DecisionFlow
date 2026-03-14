@@ -119,22 +119,30 @@ public static class SeedData
             {
                 Id = Guid.NewGuid(),
                 MeetingId = kickoffMeeting.Id,
-                Summary = "Proceed with the phased launch for the enterprise approvals module.",
-                Status = "In Progress",
-                CreatedAtUtc = DateTime.UtcNow.AddDays(-1),
+                Title = "Approve phased enterprise launch",
+                Description = "Proceed with the phased launch for the enterprise approvals module with weekly rollout checkpoints.",
+                Priority = DecisionPriority.Critical,
+                Status = DecisionStatus.InProgress,
+                CreatedAt = DateTime.UtcNow.AddDays(-4),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1),
                 OwnerId = seededUsers[ApplicationRoles.Contributor].Id,
-                DueDateUtc = DateTime.UtcNow.AddDays(7)
+                DueDate = DateTime.UtcNow.AddDays(-1),
+                ImpactLevel = ImpactLevel.High
             };
 
             var trainingDecision = new Decision
             {
                 Id = Guid.NewGuid(),
                 MeetingId = kickoffMeeting.Id,
-                Summary = "Prepare manager training materials before the first customer pilot.",
-                Status = "Open",
-                CreatedAtUtc = DateTime.UtcNow.AddDays(-1),
+                Title = "Prepare pilot training materials",
+                Description = "Prepare manager training materials and facilitator notes before the first customer pilot.",
+                Priority = DecisionPriority.High,
+                Status = DecisionStatus.Open,
+                CreatedAt = DateTime.UtcNow.AddDays(-3),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1),
                 OwnerId = seededUsers[ApplicationRoles.Manager].Id,
-                DueDateUtc = DateTime.UtcNow.AddDays(10)
+                DueDate = DateTime.UtcNow.AddDays(10),
+                ImpactLevel = ImpactLevel.Medium
             };
 
             var actionTasks = new[]

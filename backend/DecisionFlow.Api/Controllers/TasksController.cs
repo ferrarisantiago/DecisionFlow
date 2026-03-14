@@ -31,7 +31,7 @@ public class TasksController(ApplicationDbContext dbContext) : ControllerBase
                 Id = x.Id,
                 Title = x.Title,
                 Status = x.Status,
-                DecisionSummary = x.Decision != null ? x.Decision.Summary : "General follow-up",
+                DecisionSummary = x.Decision != null ? x.Decision.Title : "General follow-up",
                 AssignedToName = x.AssignedTo != null ? x.AssignedTo.FullName : string.Empty,
                 DueDateUtc = x.DueDateUtc
             })

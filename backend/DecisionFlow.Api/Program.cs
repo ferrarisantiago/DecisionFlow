@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using DecisionFlow.Api.Auth;
 using DecisionFlow.Api.Data;
 using DecisionFlow.Api.Entities;
@@ -87,7 +88,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -95,7 +100,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "DecisionFlow API",
         Version = "v1",
-        Description = "Phase 1 foundation for the DecisionFlow meeting decision tracking system."
+        Description = "DecisionFlow API for meeting, participant, and decision tracking."
     });
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme

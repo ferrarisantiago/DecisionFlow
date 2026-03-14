@@ -28,7 +28,15 @@ function readStoredSession(): StoredSession | null {
   }
 
   try {
-    return JSON.parse(rawValue) as StoredSession
+    const session = JSON.parse(rawValue) as StoredSession
+    const expiresAt = Date.parse(session.expiresAtUtc)
+
+    if (Number.isNaN(expiresAt) || expiresAt <= Date.now()) {
+      localStorage.removeItem(storageKey)
+      return null
+    }
+
+    return session
   } catch {
     localStorage.removeItem(storageKey)
     return null
@@ -36,18 +44,16 @@ function readStoredSession(): StoredSession | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<StoredSession | null>(() => readStoredSession())
-  const [isBootstrapping, setIsBootstrapping] = useState(true)
-  const hasValidatedSession = useRef(false)
+  const initialSession = useRef<StoredSession | null>(readStoredSession())
+  const [session, setSession] = useState<StoredSession | null>(initialSession.current)
+  const [isBootstrapping, setIsBootstrapping] = useState(
+    Boolean(initialSession.current?.accessToken),
+  )
 
   useEffect(() => {
-    if (hasValidatedSession.current) {
-      return
-    }
+    const storedSession = initialSession.current
 
-    hasValidatedSession.current = true
-
-    if (!session?.accessToken) {
+    if (!storedSession?.accessToken) {
       setIsBootstrapping(false)
       return
     }
@@ -55,14 +61,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let isActive = true
 
     authApi
-      .me(session.accessToken)
+      .me(storedSession.accessToken)
       .then((user) => {
         if (!isActive) {
           return
         }
 
         const nextSession = {
-          ...session,
+          ...storedSession,
           user,
         }
 
@@ -86,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       isActive = false
     }
-  }, [session])
+  }, [])
 
   async function login(email: string, password: string) {
     const response = await authApi.login(email, password)
@@ -96,12 +102,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: response.user,
     }
 
+    initialSession.current = nextSession
     setSession(nextSession)
+    setIsBootstrapping(false)
     localStorage.setItem(storageKey, JSON.stringify(nextSession))
   }
 
   function logout() {
+    initialSession.current = null
     setSession(null)
+    setIsBootstrapping(false)
     localStorage.removeItem(storageKey)
   }
 

@@ -32,7 +32,6 @@ public class UsersController(UserManager<ApplicationUser> userManager) : Control
         return Ok(response);
     }
 
-    [Authorize(Roles = $"{ApplicationRoles.Admin},{ApplicationRoles.Manager}")]
     [HttpGet("lookup")]
     [ProducesResponseType(typeof(IEnumerable<UserLookupDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<UserLookupDto>>> GetUserLookup()

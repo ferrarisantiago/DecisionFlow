@@ -1,5 +1,6 @@
 using DecisionFlow.Api.Auth;
 using DecisionFlow.Api.Data;
+using DecisionFlow.Api.DTOs.Decisions;
 using DecisionFlow.Api.DTOs.Meetings;
 using DecisionFlow.Api.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -51,6 +52,7 @@ public class MeetingsController(
             .AsNoTracking()
             .Include(x => x.Organizer)
             .Include(x => x.Decisions)
+                .ThenInclude(x => x.Owner)
             .Include(x => x.Participants)
                 .ThenInclude(x => x.User)
             .SingleOrDefaultAsync(x => x.Id == id);
@@ -73,8 +75,36 @@ public class MeetingsController(
             CreatedAt = meeting.CreatedAt,
             UpdatedAt = meeting.UpdatedAt,
             DecisionCount = meeting.Decisions.Count,
-            Participants = participants
+            Participants = participants,
+            Decisions = meeting.Decisions
+                .OrderBy(x => x.DueDate ?? DateTime.MaxValue)
+                .ThenBy(x => x.Title)
+                .Select(DecisionsController.MapDecisionSummary)
+                .ToList()
         });
+    }
+
+    [HttpGet("{id:guid}/decisions")]
+    [ProducesResponseType(typeof(IEnumerable<DecisionSummaryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IEnumerable<DecisionSummaryDto>>> GetMeetingDecisions(Guid id)
+    {
+        var meetingExists = await dbContext.Meetings.AnyAsync(x => x.Id == id);
+        if (!meetingExists)
+        {
+            return NotFound();
+        }
+
+        var decisions = await dbContext.Decisions
+            .AsNoTracking()
+            .Include(x => x.Meeting)
+            .Include(x => x.Owner)
+            .Where(x => x.MeetingId == id)
+            .OrderBy(x => x.DueDate ?? DateTime.MaxValue)
+            .ThenBy(x => x.Title)
+            .ToListAsync();
+
+        return Ok(decisions.Select(DecisionsController.MapDecisionSummary));
     }
 
     [Authorize(Roles = $"{ApplicationRoles.Admin},{ApplicationRoles.Manager}")]
@@ -248,6 +278,7 @@ public class MeetingsController(
             .AsNoTracking()
             .Include(x => x.Organizer)
             .Include(x => x.Decisions)
+                .ThenInclude(x => x.Owner)
             .Include(x => x.Participants)
                 .ThenInclude(x => x.User)
             .SingleAsync(x => x.Id == id);
@@ -263,7 +294,12 @@ public class MeetingsController(
             CreatedAt = meeting.CreatedAt,
             UpdatedAt = meeting.UpdatedAt,
             DecisionCount = meeting.Decisions.Count,
-            Participants = await MapParticipantsAsync(meeting.Participants)
+            Participants = await MapParticipantsAsync(meeting.Participants),
+            Decisions = meeting.Decisions
+                .OrderBy(x => x.DueDate ?? DateTime.MaxValue)
+                .ThenBy(x => x.Title)
+                .Select(DecisionsController.MapDecisionSummary)
+                .ToList()
         };
     }
 
