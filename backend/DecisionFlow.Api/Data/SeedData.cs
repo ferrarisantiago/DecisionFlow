@@ -7,82 +7,87 @@ namespace DecisionFlow.Api.Data;
 
 public static class SeedData
 {
+    private static readonly SemaphoreSlim InitializationLock = new(1, 1);
+
     public static async Task InitializeAsync(IServiceProvider serviceProvider)
     {
-        var context = serviceProvider.GetRequiredService<ApplicationDbContext>();
-        var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-
-        await context.Database.EnsureCreatedAsync();
-
-        foreach (var role in ApplicationRoles.All)
+        await InitializationLock.WaitAsync();
+        try
         {
-            if (!await roleManager.RoleExistsAsync(role))
+            var context = serviceProvider.GetRequiredService<ApplicationDbContext>();
+            var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+            await context.Database.EnsureCreatedAsync();
+
+            foreach (var role in ApplicationRoles.All)
             {
-                await roleManager.CreateAsync(new IdentityRole(role));
-            }
-        }
-
-        var usersToSeed = new[]
-        {
-            new DemoUser("admin@local", "Password123!", "Avery Admin", ApplicationRoles.Admin),
-            new DemoUser("manager@local", "Password123!", "Morgan Manager", ApplicationRoles.Manager),
-            new DemoUser("contributor@local", "Password123!", "Casey Contributor", ApplicationRoles.Contributor),
-            new DemoUser("viewer@local", "Password123!", "Taylor Viewer", ApplicationRoles.Viewer)
-        };
-
-        var seededUsers = new Dictionary<string, ApplicationUser>();
-
-        foreach (var demoUser in usersToSeed)
-        {
-            var existingUser = await userManager.Users.SingleOrDefaultAsync(x => x.Email == demoUser.Email);
-
-            if (existingUser is null)
-            {
-                existingUser = new ApplicationUser
+                if (!await roleManager.RoleExistsAsync(role))
                 {
-                    UserName = demoUser.Email,
-                    Email = demoUser.Email,
-                    FullName = demoUser.FullName,
-                    IsActive = true,
-                    CreatedAt = DateTime.UtcNow,
-                    EmailConfirmed = true
-                };
-
-                var createResult = await userManager.CreateAsync(existingUser, demoUser.Password);
-                if (!createResult.Succeeded)
-                {
-                    var errors = string.Join("; ", createResult.Errors.Select(x => x.Description));
-                    throw new InvalidOperationException($"Unable to create demo user {demoUser.Email}: {errors}");
+                    await roleManager.CreateAsync(new IdentityRole(role));
                 }
             }
-            else if (existingUser.FullName != demoUser.FullName || !existingUser.IsActive || existingUser.CreatedAt == default)
+
+            var usersToSeed = new[]
             {
-                existingUser.FullName = demoUser.FullName;
-                existingUser.IsActive = true;
-                if (existingUser.CreatedAt == default)
+                new DemoUser("admin@local", "Password123!", "Avery Admin", ApplicationRoles.Admin),
+                new DemoUser("manager@local", "Password123!", "Morgan Manager", ApplicationRoles.Manager),
+                new DemoUser("contributor@local", "Password123!", "Casey Contributor", ApplicationRoles.Contributor),
+                new DemoUser("viewer@local", "Password123!", "Taylor Viewer", ApplicationRoles.Viewer)
+            };
+
+            var seededUsers = new Dictionary<string, ApplicationUser>();
+
+            foreach (var demoUser in usersToSeed)
+            {
+                var existingUser = await userManager.Users.FirstOrDefaultAsync(x => x.Email == demoUser.Email);
+
+                if (existingUser is null)
                 {
-                    existingUser.CreatedAt = DateTime.UtcNow;
+                    existingUser = new ApplicationUser
+                    {
+                        UserName = demoUser.Email,
+                        Email = demoUser.Email,
+                        FullName = demoUser.FullName,
+                        IsActive = true,
+                        CreatedAt = DateTime.UtcNow,
+                        EmailConfirmed = true
+                    };
+
+                    var createResult = await userManager.CreateAsync(existingUser, demoUser.Password);
+                    if (!createResult.Succeeded)
+                    {
+                        var errors = string.Join("; ", createResult.Errors.Select(x => x.Description));
+                        throw new InvalidOperationException($"Unable to create demo user {demoUser.Email}: {errors}");
+                    }
                 }
-                await userManager.UpdateAsync(existingUser);
+                else if (existingUser.FullName != demoUser.FullName || !existingUser.IsActive || existingUser.CreatedAt == default)
+                {
+                    existingUser.FullName = demoUser.FullName;
+                    existingUser.IsActive = true;
+                    if (existingUser.CreatedAt == default)
+                    {
+                        existingUser.CreatedAt = DateTime.UtcNow;
+                    }
+                    await userManager.UpdateAsync(existingUser);
+                }
+
+                var existingRoles = await userManager.GetRolesAsync(existingUser);
+                if (!existingRoles.Contains(demoUser.Role))
+                {
+                    if (existingRoles.Count > 0)
+                    {
+                        await userManager.RemoveFromRolesAsync(existingUser, existingRoles);
+                    }
+
+                    await userManager.AddToRoleAsync(existingUser, demoUser.Role);
+                }
+
+                seededUsers[demoUser.Role] = existingUser;
             }
 
-            var existingRoles = await userManager.GetRolesAsync(existingUser);
-            if (!existingRoles.Contains(demoUser.Role))
+            if (!await context.Meetings.AnyAsync())
             {
-                if (existingRoles.Count > 0)
-                {
-                    await userManager.RemoveFromRolesAsync(existingUser, existingRoles);
-                }
-
-                await userManager.AddToRoleAsync(existingUser, demoUser.Role);
-            }
-
-            seededUsers[demoUser.Role] = existingUser;
-        }
-
-        if (!await context.Meetings.AnyAsync())
-        {
             var kickoffMeeting = new Meeting
             {
                 Id = Guid.NewGuid(),
@@ -344,18 +349,23 @@ public static class SeedData
                 }
             };
 
-            await context.Meetings.AddRangeAsync(meetings);
-            await context.MeetingParticipants.AddRangeAsync(participants);
-            await context.Decisions.AddRangeAsync(
-                launchDecision,
-                trainingDecision,
-                blockedDecision,
-                completedDecision,
-                reportingDecision);
-            await context.DecisionComments.AddRangeAsync(comments);
-            await context.DecisionHistory.AddRangeAsync(historyEntries);
-            await context.ActionTasks.AddRangeAsync(actionTasks);
-            await context.SaveChangesAsync();
+                await context.Meetings.AddRangeAsync(meetings);
+                await context.MeetingParticipants.AddRangeAsync(participants);
+                await context.Decisions.AddRangeAsync(
+                    launchDecision,
+                    trainingDecision,
+                    blockedDecision,
+                    completedDecision,
+                    reportingDecision);
+                await context.DecisionComments.AddRangeAsync(comments);
+                await context.DecisionHistory.AddRangeAsync(historyEntries);
+                await context.ActionTasks.AddRangeAsync(actionTasks);
+                await context.SaveChangesAsync();
+            }
+        }
+        finally
+        {
+            InitializationLock.Release();
         }
     }
 

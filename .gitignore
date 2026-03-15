@@ -1,6 +1,8 @@
 # Build outputs
 backend/**/bin/
 backend/**/obj/
+tests/**/bin/
+tests/**/obj/
 frontend/dist/
 
 # Local runtime artifacts

@@ -1,6 +1,6 @@
 # DecisionFlow
 
-DecisionFlow is an enterprise-style Meeting Decision Tracking System. Phase 9 now delivers secure authentication, role-based navigation, full meeting management, decision tracking linked directly to meetings, an auditable collaboration trail, analytics dashboards, advanced reporting, reminder notifications, and admin-led user administration across the ASP.NET Core API and React frontend.
+DecisionFlow is an enterprise-style Meeting Decision Tracking System. Phase 10 now delivers secure authentication, role-based navigation, full meeting management, decision tracking linked directly to meetings, an auditable collaboration trail, analytics dashboards, advanced reporting, reminder notifications, admin-led user administration, automated backend testing, and a Docker-ready deployment flow across the ASP.NET Core API and React frontend.
 
 ## Stack
 
@@ -79,7 +79,33 @@ npm run dev
 - The API is configured for SQL Server with the default connection string in [appsettings.json](/c:/DecisionFlow/backend/DecisionFlow.Api/appsettings.json).
 - If SQL Server is unavailable in the local environment, the API automatically falls back to an in-memory EF Core database so the local demo can still run.
 - To force SQL Server only, set `Database__AllowInMemoryFallback=false`.
+- To force the in-memory provider for local test harnesses, set `Database__ForceInMemory=true`.
 - To point to a different SQL Server instance, override `ConnectionStrings__DefaultConnection`.
+
+## Docker
+
+Run the full portfolio stack with:
+
+```powershell
+docker compose up --build
+```
+
+Services:
+
+- Frontend: `http://localhost:5173`
+- API and Swagger: `http://localhost:5041/swagger`
+- SQL Server: `localhost,1433`
+
+The compose stack starts three services: `frontend`, `api`, and `sqlserver`.
+
+## Automated tests
+
+Run the backend unit and integration suites with:
+
+```powershell
+dotnet test .\tests\DecisionFlow.Api.Tests\DecisionFlow.Api.Tests.csproj
+dotnet test .\tests\DecisionFlow.Api.IntegrationTests\DecisionFlow.Api.IntegrationTests.csproj
+```
 
 ## Included features
 
@@ -115,11 +141,16 @@ npm run dev
 - Admin-only user administration with workspace user listing, creation, role updates, and active or inactive status control
 - Active-user aware authentication and assignment lookups that prevent inactive accounts from signing in or being assigned
 - Responsive Users workspace with create-user modal, role controls, status actions, and account summary cards
+- Backend and frontend Dockerfiles plus `docker-compose.yml` for API, frontend, and SQL Server orchestration
+- Automated backend unit tests for overdue logic, workflow status behavior, completion trends, and accountability calculations
+- Integration tests for login, meetings, decisions, and reports endpoints using an in-memory test harness
 
 ## Verification
 
 - Backend build: successful
 - Frontend production build: successful
+- Backend unit tests: added for overdue logic, status rules, completion metrics, and accountability calculations
+- Backend integration tests: added for login, meetings, decisions, and reports endpoints
 - Backend login smoke test: successful against `http://localhost:5041/api/auth/login`
 - Phase 2 meeting CRUD smoke test: successful for manager create, participant add, and delete
 - Phase 3 decision CRUD smoke test: successful for manager create, update, filtered read, meeting-linked read, and delete

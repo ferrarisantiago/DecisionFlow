@@ -21,7 +21,10 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("The default database connection string is missing.");
 var allowInMemoryFallback = builder.Configuration.GetValue("Database:AllowInMemoryFallback", true);
-var useSqlServer = await CanConnectToSqlServerAsync(connectionString);
+var forceInMemory = builder.Configuration.GetValue("Database:ForceInMemory", false);
+var inMemoryDatabaseName = builder.Configuration.GetValue("Database:InMemoryName", "DecisionFlow")
+    ?? "DecisionFlow";
+var useSqlServer = !forceInMemory && await CanConnectToSqlServerAsync(connectionString);
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
@@ -29,9 +32,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     {
         options.UseSqlServer(connectionString);
     }
-    else if (allowInMemoryFallback)
+    else if (forceInMemory || allowInMemoryFallback)
     {
-        options.UseInMemoryDatabase("DecisionFlowPhase1");
+        options.UseInMemoryDatabase(inMemoryDatabaseName);
     }
     else
     {
@@ -58,7 +61,10 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IReportingService, ReportingService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
-builder.Services.AddHostedService<NotificationReminderHostedService>();
+if (builder.Configuration.GetValue("Notifications:EnableReminderHostedService", true))
+{
+    builder.Services.AddHostedService<NotificationReminderHostedService>();
+}
 
 builder.Services.AddCors(options =>
 {
@@ -138,6 +144,10 @@ if (useSqlServer)
 {
     app.Logger.LogInformation("DecisionFlow is using SQL Server.");
 }
+else if (forceInMemory)
+{
+    app.Logger.LogWarning("DecisionFlow started with a forced in-memory database.");
+}
 else
 {
     app.Logger.LogWarning("SQL Server was unavailable. DecisionFlow started with the in-memory fallback database.");
@@ -193,3 +203,5 @@ static async Task<bool> CanConnectToSqlServerAsync(string connectionString)
         return false;
     }
 }
+
+public partial class Program;
