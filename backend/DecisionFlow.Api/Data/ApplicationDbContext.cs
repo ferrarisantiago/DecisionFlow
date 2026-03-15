@@ -19,6 +19,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         base.OnModelCreating(builder);
 
+        builder.Entity<ApplicationUser>(entity =>
+        {
+            entity.Property(x => x.FullName).HasMaxLength(160);
+            entity.Property(x => x.IsActive).HasDefaultValue(true);
+        });
+
         builder.Entity<Meeting>(entity =>
         {
             entity.Property(x => x.Title).HasMaxLength(200);

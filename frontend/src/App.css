@@ -1135,6 +1135,11 @@
   overflow-x: auto;
 }
 
+.field__select--compact {
+  min-width: 140px;
+  padding-block: 0.55rem;
+}
+
 .report-filter-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1144,6 +1149,23 @@
 
 .report-empty-state {
   margin: 0;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+  background: rgba(8, 20, 39, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+.modal-panel {
+  width: min(720px, 100%);
+  max-height: calc(100vh - 2.4rem);
+  overflow: auto;
 }
 
 @media (max-width: 1080px) {
@@ -1180,6 +1202,10 @@
 
   .report-filter-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .modal-backdrop {
+    place-items: end center;
   }
 
   .sidebar {

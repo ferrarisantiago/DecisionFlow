@@ -14,7 +14,7 @@ public class AuthService(
     public async Task<LoginResponseDto?> LoginAsync(string email, string password)
     {
         var user = await userManager.Users.SingleOrDefaultAsync(x => x.Email == email);
-        if (user is null)
+        if (user is null || !user.IsActive)
         {
             return null;
         }
@@ -42,6 +42,11 @@ public class AuthService(
             return null;
         }
 
+        if (!user.IsActive)
+        {
+            return null;
+        }
+
         var roles = await userManager.GetRolesAsync(user);
 
         return new UserDto
@@ -49,7 +54,9 @@ public class AuthService(
             Id = user.Id,
             Email = user.Email ?? string.Empty,
             FullName = user.FullName,
-            Role = roles.FirstOrDefault() ?? string.Empty
+            Role = roles.FirstOrDefault() ?? string.Empty,
+            IsActive = user.IsActive,
+            CreatedAt = user.CreatedAt
         };
     }
 }

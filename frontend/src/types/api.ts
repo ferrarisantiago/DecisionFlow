@@ -277,6 +277,18 @@ export interface UserLookup {
   email: string
   fullName: string
   role: string
+  isActive: boolean
 }
 
 export type UsersResponse = AuthUser[]
+
+export interface CreateUserRequest {
+  fullName: string
+  email: string
+  password: string
+  role: string
+}
+
+export interface UpdateUserRoleRequest {
+  role: string
+}

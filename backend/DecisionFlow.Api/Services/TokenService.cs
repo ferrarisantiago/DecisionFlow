@@ -53,7 +53,9 @@ public class TokenService(
                 Id = user.Id,
                 Email = user.Email ?? string.Empty,
                 FullName = user.FullName,
-                Role = roles.FirstOrDefault() ?? string.Empty
+                Role = roles.FirstOrDefault() ?? string.Empty,
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt
             }
         };
     }

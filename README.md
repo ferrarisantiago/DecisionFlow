@@ -1,6 +1,6 @@
 # DecisionFlow
 
-DecisionFlow is an enterprise-style Meeting Decision Tracking System. Phase 8 now delivers secure authentication, role-based navigation, full meeting management, decision tracking linked directly to meetings, an auditable collaboration trail, analytics dashboards, advanced reporting, and reminder notifications for due, overdue, and stale blocked decisions across the ASP.NET Core API and React frontend.
+DecisionFlow is an enterprise-style Meeting Decision Tracking System. Phase 9 now delivers secure authentication, role-based navigation, full meeting management, decision tracking linked directly to meetings, an auditable collaboration trail, analytics dashboards, advanced reporting, reminder notifications, and admin-led user administration across the ASP.NET Core API and React frontend.
 
 ## Stack
 
@@ -112,6 +112,9 @@ npm run dev
 - Notification endpoints for personal reminders and management team visibility
 - Header notification bell with unread badge, reminder dropdown, and mark-as-read flow
 - Hosted reminder scanner for due-soon, overdue, and blocked-stale decisions
+- Admin-only user administration with workspace user listing, creation, role updates, and active or inactive status control
+- Active-user aware authentication and assignment lookups that prevent inactive accounts from signing in or being assigned
+- Responsive Users workspace with create-user modal, role controls, status actions, and account summary cards
 
 ## Verification
 
@@ -125,4 +128,5 @@ npm run dev
 - Phase 6 accountability smoke test: successful for contributor `/decisions/my`, manager accountability reports, and contributor report access denial
 - Phase 7 advanced reporting smoke test: successful for advanced report endpoints plus CSV export preview
 - Phase 8 notification smoke test: successful for personal notifications, team notification access, and mark-as-read
+- Phase 9 user administration smoke test: successful for admin user creation, role update, deactivate, and reactivate flows
 - Frontend dev server startup: successful on `http://127.0.0.1:5173/`

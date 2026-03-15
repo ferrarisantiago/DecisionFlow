@@ -44,6 +44,8 @@ public static class SeedData
                     UserName = demoUser.Email,
                     Email = demoUser.Email,
                     FullName = demoUser.FullName,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow,
                     EmailConfirmed = true
                 };
 
@@ -54,9 +56,14 @@ public static class SeedData
                     throw new InvalidOperationException($"Unable to create demo user {demoUser.Email}: {errors}");
                 }
             }
-            else if (existingUser.FullName != demoUser.FullName)
+            else if (existingUser.FullName != demoUser.FullName || !existingUser.IsActive || existingUser.CreatedAt == default)
             {
                 existingUser.FullName = demoUser.FullName;
+                existingUser.IsActive = true;
+                if (existingUser.CreatedAt == default)
+                {
+                    existingUser.CreatedAt = DateTime.UtcNow;
+                }
                 await userManager.UpdateAsync(existingUser);
             }
 
